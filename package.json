@@ -1,0 +1,99 @@
+{
+  "name": "voicedrop",
+  "version": "1.0.0",
+  "description": "Drag-and-drop WhatsApp voice note transcriber for Windows, macOS, iPhone, and Android powered by AssemblyAI.",
+  "author": "VoiceDrop",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "icons": "node scripts/create-icon.js",
+    "build:win": "node scripts/create-icon.js && electron-builder --win",
+    "build:mac": "node scripts/create-icon.js && electron-builder --mac",
+    "web": "node web/server.js",
+    "deploy:web": "wrangler deploy --config web/wrangler.jsonc"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^25.1.8",
+    "rcedit": "^4.0.1",
+    "wrangler": "^4.135.0"
+  },
+  "build": {
+    "appId": "com.voicedrop.app",
+    "productName": "VoiceDrop",
+    "afterPack": "scripts/stamp-icon.js",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/icon.ico",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VoiceDrop",
+      "runAfterFinish": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Audio Voice Note",
+            "CFBundleTypeRole": "Viewer",
+            "LSItemContentTypes": [
+              "public.audio",
+              "org.xiph.ogg-audio",
+              "org.xiph.opus",
+              "public.mpeg-4-audio",
+              "public.mp3",
+              "com.microsoft.waveform-audio"
+            ]
+          }
+        ]
+      }
+    },
+    "dmg": {
+      "title": "VoiceDrop"
+    }
+  }
+}

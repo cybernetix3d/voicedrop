@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en" data-text-size="normal">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoiceDrop</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Titlebar (blends with Windows native titleBarOverlay) -->
+      <header class="titlebar">
+        <div class="titlebar-brand">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2.5" y="9" width="2.6" height="6" rx="1.3" fill="currentColor" opacity="0.5" />
+            <rect x="7" y="5.5" width="2.6" height="13" rx="1.3" fill="currentColor" />
+            <rect x="11.5" y="3" width="2.6" height="18" rx="1.3" fill="currentColor" />
+            <rect x="16" y="7" width="2.6" height="10" rx="1.3" fill="currentColor" />
+            <rect x="20.5" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" opacity="0.5" />
+          </svg>
+          <span class="brand-name">VoiceDrop</span>
+        </div>
+
+        <div class="titlebar-actions">
+          <button
+            id="textSizeBtn"
+            class="icon-btn"
+            type="button"
+            title="Change text size (Standard / Large / Extra Large)"
+            aria-label="Change text size"
+          >
+            <span class="text-size-glyph" id="textSizeLabel">Aa</span>
+          </button>
+          <button
+            id="helpBtn"
+            class="icon-btn"
+            type="button"
+            title="How to use VoiceDrop"
+            aria-label="Help"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <path d="M12 17h.01" />
+            </svg>
+            <span>Help</span>
+          </button>
+          <button
+            id="pinBtn"
+            class="icon-btn"
+            type="button"
+            title="Keep window on top"
+            aria-label="Keep window on top"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17v5" />
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+            </svg>
+            <span>Pin</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- FIRST-RUN ONBOARDING WIZARD -->
+      <section id="onboardingShell" class="onboarding-shell is-hidden" aria-label="Welcome setup">
+        <div class="onboarding-inner">
+          <div class="onboarding-topbar">
+            <div class="step-dots" aria-label="Setup progress">
+              <span class="step-dot is-active" data-step-dot="1"></span>
+              <span class="step-dot" data-step-dot="2"></span>
+              <span class="step-dot" data-step-dot="3"></span>
+              <span class="step-label" id="onboardingStepLabel">Step 1 of 3</span>
+            </div>
+            <button id="onboardingSkipAllBtn" class="btn btn-ghost btn-xs" type="button">
+              Skip setup
+            </button>
+          </div>
+
+          <!-- Step 1: Welcome + Access Key -->
+          <div class="onboarding-step is-active" data-step="1">
+            <div class="onboarding-hero">
+              <div class="onboarding-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </div>
+              <h1>Turn voice notes into clear, readable text</h1>
+              <p class="onboarding-lead">
+                Drop any WhatsApp voice message into VoiceDrop and read it in big, clear print — no squinting or replaying.
+              </p>
+            </div>
+
+            <div class="onboarding-card">
+              <h2>Paste your access key</h2>
+              <p class="onboarding-card-sub">
+                Paste the key that was sent to you (AssemblyAI key). You only ever have to do this once.
+              </p>
+
+              <div id="obKeyConnectedBadge" class="connected-pill is-hidden">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                <span>Access key is already connected</span>
+              </div>
+
+              <div class="paste-key-row">
+                <input
+                  id="obApiKeyInput"
+                  class="input input-lg"
+                  type="password"
+                  placeholder="Tap Paste or type your key here…"
+                  autocomplete="off"
+                />
+                <button id="obPasteKeyBtn" class="btn btn-secondary" type="button">
+                  Paste
+                </button>
+              </div>
+              <p id="obKeyError" class="field-error is-hidden"></p>
+            </div>
+
+            <div class="onboarding-footer">
+              <button id="obStep1LaterBtn" class="btn btn-ghost" type="button">
+                I'll add it later
+              </button>
+              <button id="obStep1NextBtn" class="btn btn-primary btn-lg" type="button">
+                Connect & continue
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 2: Favorite People -->
+          <div class="onboarding-step" data-step="2">
+            <div class="onboarding-hero is-left">
+              <h1>Who sends you voice notes most?</h1>
+              <p class="onboarding-lead">
+                Tap a few quick labels or type family names. VoiceDrop will spell their names right and remember who they are.
+              </p>
+            </div>
+
+            <div class="onboarding-card">
+              <span class="field-label">Quick add (tap any to include)</span>
+              <div id="obPresetChips" class="preset-chips"></div>
+
+              <div class="ob-divider"></div>
+
+              <span class="field-label">Or add someone by name</span>
+              <div class="ob-add-row">
+                <input id="obPersonName" class="input" type="text" placeholder="Name (e.g. Tim)" />
+                <input id="obPersonNote" class="input" type="text" placeholder="Short note (e.g. My son)" />
+                <button id="obAddPersonBtn" class="btn btn-secondary" type="button">Add</button>
+              </div>
+
+              <div id="obAddedPeopleWrap" class="ob-added-wrap is-hidden">
+                <span class="field-label">Your favorites so far</span>
+                <div id="obAddedPeopleList" class="favorites-chips"></div>
+              </div>
+            </div>
+
+            <div class="onboarding-footer">
+              <button id="obStep2BackBtn" class="btn btn-ghost" type="button">Back</button>
+              <div class="onboarding-footer-right">
+                <button id="obStep2NextBtn" class="btn btn-primary btn-lg" type="button">Continue</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: How to use + Text Size -->
+          <div class="onboarding-step" data-step="3">
+            <div class="onboarding-hero is-left">
+              <h1>You're all set!</h1>
+              <p class="onboarding-lead">
+                Here are the two easy ways to turn a WhatsApp voice message into text:
+              </p>
+            </div>
+
+            <div class="guide-steps">
+              <div class="guide-step-card">
+                <div class="guide-step-num">1</div>
+                <div class="guide-step-body">
+                  <h3>Save from WhatsApp into your VoiceDrop folder</h3>
+                  <p>
+                    In WhatsApp on this computer, click the small arrow on a voice note, click
+                    <strong>Save as</strong>, and save it into <strong>Downloads → VoiceDrop</strong>.
+                    VoiceDrop will pop up on its own!
+                  </p>
+                  <button id="obOpenFolderBtn" class="btn btn-secondary btn-sm guide-inline-btn" type="button">
+                    Open VoiceDrop folder
+                  </button>
+                </div>
+              </div>
+
+              <div class="guide-step-card">
+                <div class="guide-step-num">2</div>
+                <div class="guide-step-body">
+                  <h3>Or drag and drop straight into this window</h3>
+                  <p>
+                    Drag any voice note file onto VoiceDrop, or click <strong>Choose voice note</strong>
+                    to pick it from your computer.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="onboarding-card">
+              <span class="field-label">Pick a comfortable text size</span>
+              <div class="size-selector" role="radiogroup" aria-label="Text size">
+                <button type="button" class="size-option" data-pick-size="normal">
+                  <span class="size-option-sample is-normal">Aa</span>
+                  <span>Standard</span>
+                </button>
+                <button type="button" class="size-option" data-pick-size="large">
+                  <span class="size-option-sample is-large">Aa</span>
+                  <span>Large</span>
+                </button>
+                <button type="button" class="size-option" data-pick-size="xlarge">
+                  <span class="size-option-sample is-xlarge">Aa</span>
+                  <span>Extra Large</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="onboarding-footer">
+              <button id="obStep3BackBtn" class="btn btn-ghost" type="button">Back</button>
+              <button id="obFinishBtn" class="btn btn-primary btn-lg" type="button">
+                Start using VoiceDrop
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAIN APP NAVIGATION -->
+      <nav id="mainNavBar" class="nav-bar" aria-label="Primary">
+        <div class="nav-tabs" role="tablist">
+          <button class="nav-tab is-active" data-tab="drop" role="tab" aria-selected="true" type="button">
+            Voice Notes
+          </button>
+          <button class="nav-tab" data-tab="people" role="tab" aria-selected="false" type="button">
+            People <span class="tab-count" id="peopleCount"></span>
+          </button>
+          <button class="nav-tab" data-tab="history" role="tab" aria-selected="false" type="button">
+            History <span class="tab-count" id="historyCount"></span>
+          </button>
+        </div>
+        <button
+          id="settingsTabBtn"
+          class="icon-btn nav-settings-btn"
+          data-tab="settings"
+          type="button"
+          title="Settings"
+          aria-label="Settings"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="key-dot is-hidden" id="missingKeyDot" title="Access key needed"></span>
+        </button>
+      </nav>
+
+      <!-- Main content area -->
+      <main id="mainContentArea" class="main-content">
+        <!-- TAB 1: DROP / VOICE NOTES -->
+        <section id="view-drop" class="view is-active">
+          <!-- Inline access key banner (if skipped during onboarding) -->
+          <div id="apiSetupBanner" class="setup-banner is-hidden">
+            <div class="setup-banner-head">
+              <h2>Paste your access key to start</h2>
+              <p>Saved safely on this computer. You only need to enter it once.</p>
+            </div>
+            <div class="setup-key-row">
+              <input
+                id="quickApiKeyInput"
+                type="password"
+                class="input"
+                placeholder="Paste your access key…"
+                autocomplete="off"
+              />
+              <button id="quickPasteKeyBtn" class="btn btn-secondary" type="button">
+                Paste
+              </button>
+              <button id="quickSaveKeyBtn" class="btn btn-primary" type="button">
+                Connect
+              </button>
+            </div>
+            <p id="quickKeyError" class="field-error is-hidden"></p>
+          </div>
+
+          <!-- Drop Zone -->
+          <div
+            id="dropZone"
+            class="drop-zone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop WhatsApp voice notes here or click to choose a voice note"
+          >
+            <div class="drop-zone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M5 19h14" />
+              </svg>
+            </div>
+            <div class="drop-zone-copy">
+              <h1>Drop a WhatsApp voice note here</h1>
+              <p>Drag a voice message into this box, or pick one from your computer</p>
+            </div>
+            <div class="drop-zone-actions">
+              <button id="browseFilesBtn" class="btn btn-primary" type="button">
+                Choose voice note
+              </button>
+            </div>
+          </div>
+
+          <!-- Watched Inbox Folder Bar -->
+          <div class="watch-bar" id="watchBar">
+            <div class="watch-bar-info">
+              <span class="watch-dot" id="watchStatusDot" aria-hidden="true"></span>
+              <span class="watch-bar-text" id="watchBarLabel">VoiceDrop folder ready</span>
+            </div>
+            <div class="watch-bar-actions">
+              <button id="openWatchFolderBtn" class="btn btn-ghost btn-xs" type="button">Open folder</button>
+              <button id="changeWatchFolderBtn" class="btn btn-ghost btn-xs" type="button">Change</button>
+              <button id="toggleWatchBtn" class="btn btn-ghost btn-xs" type="button">Pause</button>
+            </div>
+          </div>
+
+          <!-- Active Transcription Progress -->
+          <div id="progressPanel" class="result-panel is-hidden" aria-live="polite">
+            <div class="progress-header">
+              <div class="progress-meta">
+                <span id="progressPersonBadge" class="person-pill is-hidden"></span>
+                <span id="progressFileName" class="file-name"></span>
+              </div>
+              <span id="progressStepCount" class="mono-meta"></span>
+            </div>
+            <div class="progress-status-row">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span id="progressMessage" class="progress-message">Listening to voice note…</span>
+            </div>
+            <div class="skeleton-stack" aria-hidden="true">
+              <div class="skeleton-line w-92"></div>
+              <div class="skeleton-line w-100"></div>
+              <div class="skeleton-line w-74"></div>
+            </div>
+          </div>
+
+          <!-- Error notice -->
+          <div id="dropErrorBox" class="error-box is-hidden" role="alert">
+            <div class="error-box-body">
+              <strong id="dropErrorTitle">Could not read this voice note</strong>
+              <p id="dropErrorText"></p>
+            </div>
+            <button id="dismissDropErrorBtn" class="btn btn-ghost btn-sm" type="button">Dismiss</button>
+          </div>
+
+          <!-- Latest Result Panel -->
+          <article id="resultPanel" class="result-panel is-hidden">
+            <div class="result-header">
+              <div class="result-meta-left">
+                <span id="resultPersonPill" class="person-pill is-hidden"></span>
+                <span id="resultFileName" class="file-name"></span>
+              </div>
+              <div class="result-meta-right">
+                <span id="resultLangBadge" class="meta-chip is-hidden"></span>
+                <span id="resultDuration" class="meta-chip mono-meta is-hidden"></span>
+              </div>
+            </div>
+
+            <!-- AI Brief -->
+            <div id="resultBriefSection" class="brief-box is-hidden">
+              <div class="brief-header">
+                <h3>Quick summary</h3>
+                <button id="regenBriefBtn" class="btn btn-ghost btn-xs" type="button" title="Refresh summary">
+                  Refresh
+                </button>
+              </div>
+              <p id="resultSummaryText" class="brief-summary"></p>
+              <ul id="resultActionList" class="action-list is-hidden"></ul>
+            </div>
+
+            <!-- Brief fallback -->
+            <div id="resultBriefFallback" class="brief-fallback is-hidden">
+              <span id="resultBriefFallbackText"></span>
+              <button id="tryBriefBtn" class="btn btn-ghost btn-xs" type="button">Create summary</button>
+            </div>
+
+            <!-- Verbatim Transcript -->
+            <div class="transcript-section">
+              <div class="transcript-header">
+                <h3>Full message</h3>
+                <span id="resultCopiedHint" class="copied-hint is-hidden">Copied to clipboard</span>
+              </div>
+              <div id="resultTranscriptText" class="transcript-body" tabindex="0"></div>
+            </div>
+
+            <!-- Result Actions -->
+            <div class="result-actions">
+              <button id="copyTranscriptBtn" class="btn btn-primary" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span id="copyTranscriptLabel">Copy text</span>
+              </button>
+              <button id="copyAllBtn" class="btn btn-secondary is-hidden" type="button">
+                Copy summary + text
+              </button>
+              <button id="saveTxtBtn" class="btn btn-secondary" type="button">
+                Save as file
+              </button>
+              <button id="showSourceBtn" class="btn btn-ghost" type="button" title="Show original audio file">
+                Show audio
+              </button>
+            </div>
+          </article>
+
+          <!-- Favorites strip -->
+          <div id="idleFavoritesStrip" class="favorites-strip">
+            <div class="favorites-strip-head">
+              <h2>Your favorite people</h2>
+              <button id="managePeopleShortcut" class="btn btn-ghost btn-xs" type="button">Edit people</button>
+            </div>
+            <div id="idleFavoritesList" class="favorites-chips"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PEOPLE -->
+        <section id="view-people" class="view">
+          <div class="section-header">
+            <div>
+              <h2>People & context</h2>
+              <p class="section-sub">
+                Tell VoiceDrop who sends you voice notes so names spell right and summaries catch what matters.
+              </p>
+            </div>
+            <button id="addPersonBtn" class="btn btn-primary btn-sm" type="button">
+              Add person
+            </button>
+          </div>
+
+          <!-- Inline Person Editor -->
+          <form id="personEditorForm" class="editor-panel is-hidden">
+            <div class="editor-header">
+              <h3 id="personEditorTitle">New person</h3>
+              <button id="cancelPersonEditBtn" class="btn btn-ghost btn-xs" type="button">Cancel</button>
+            </div>
+
+            <input type="hidden" id="editPersonId" />
+
+            <div class="field-grid-2">
+              <label class="field">
+                <span class="field-label">Name</span>
+                <input id="editPersonName" class="input" type="text" placeholder="e.g. Tim, Sarah, Mom" required />
+              </label>
+              <label class="field">
+                <span class="field-label">Label / Group</span>
+                <input id="editPersonRole" class="input" type="text" placeholder="e.g. Family, Friend, Work" />
+              </label>
+            </div>
+
+            <div class="field">
+              <span class="field-label">Color</span>
+              <div id="colorPickerRow" class="color-row"></div>
+            </div>
+
+            <label class="field">
+              <span class="field-label">What VoiceDrop should know about them</span>
+              <textarea
+                id="editPersonContext"
+                class="textarea"
+                rows="3"
+                placeholder="e.g. My son Tim. His kids are Mia and Leo. Often sends plans or reminders."
+              ></textarea>
+            </label>
+
+            <label class="field">
+              <span class="field-label">Names & special words to spell accurately</span>
+              <input
+                id="editPersonKeyterms"
+                class="input"
+                type="text"
+                placeholder="Comma-separated, e.g. Mia, Leo, Dr. Patel"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field-label">What to highlight in summaries</span>
+              <input
+                id="editPersonFocus"
+                class="input"
+                type="text"
+                placeholder="e.g. Times, errands, reminders, or questions to answer"
+              />
+            </label>
+
+            <label class="checkbox-row">
+              <input id="editPersonFavorite" type="checkbox" checked />
+              <span>Pin as favorite in the pop-up</span>
+            </label>
+
+            <div class="editor-footer">
+              <button id="deletePersonBtn" class="btn btn-danger-ghost btn-sm is-hidden" type="button">Remove</button>
+              <div class="editor-footer-right">
+                <button id="savePersonBtn" class="btn btn-primary btn-sm" type="submit">Save person</button>
+              </div>
+            </div>
+          </form>
+
+          <div id="peopleList" class="people-list"></div>
+        </section>
+
+        <!-- TAB 3: HISTORY -->
+        <section id="view-history" class="view">
+          <div class="section-header">
+            <div>
+              <h2>Past voice notes</h2>
+              <p class="section-sub">Saved privately on this computer.</p>
+            </div>
+            <button id="clearHistoryBtn" class="btn btn-ghost btn-xs is-hidden" type="button">
+              Clear all
+            </button>
+          </div>
+
+          <div class="history-controls">
+            <input
+              id="historySearchInput"
+              class="input"
+              type="search"
+              placeholder="Search past messages or names…"
+            />
+            <div id="historyFilterChips" class="filter-chips"></div>
+          </div>
+
+          <div id="historyList" class="history-list"></div>
+        </section>
+
+        <!-- TAB 4: SETTINGS -->
+        <section id="view-settings" class="view">
+          <div class="section-header">
+            <div>
+              <h2>Settings</h2>
+              <p class="section-sub">Access key, text size, and VoiceDrop folder.</p>
+            </div>
+            <button id="replayOnboardingBtn" class="btn btn-secondary btn-sm" type="button">
+              Setup guide
+            </button>
+          </div>
+
+          <form id="settingsForm" class="settings-stack">
+            <!-- Access Key -->
+            <div class="settings-group">
+              <h3>Access key</h3>
+              <label class="field">
+                <span class="field-label">AssemblyAI key</span>
+                <div class="key-input-row">
+                  <input
+                    id="settingsApiKey"
+                    class="input"
+                    type="password"
+                    placeholder="Paste new key to update…"
+                    autocomplete="off"
+                  />
+                  <button id="settingsPasteKeyBtn" class="btn btn-secondary btn-sm" type="button">
+                    Paste
+                  </button>
+                  <button id="testApiKeyBtn" class="btn btn-secondary btn-sm" type="button">
+                    Test
+                  </button>
+                </div>
+                <span id="settingsKeyStatus" class="field-hint"></span>
+              </label>
+            </div>
+
+            <!-- Reading comfort -->
+            <div class="settings-group">
+              <h3>Text size</h3>
+              <div class="size-selector" role="radiogroup" aria-label="Text size">
+                <button type="button" class="size-option" data-settings-size="normal">
+                  <span class="size-option-sample is-normal">Aa</span>
+                  <span>Standard</span>
+                </button>
+                <button type="button" class="size-option" data-settings-size="large">
+                  <span class="size-option-sample is-large">Aa</span>
+                  <span>Large</span>
+                </button>
+                <button type="button" class="size-option" data-settings-size="xlarge">
+                  <span class="size-option-sample is-xlarge">Aa</span>
+                  <span>Extra Large</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Watched Folder -->
+            <div class="settings-group">
+              <h3>VoiceDrop folder</h3>
+              <label class="checkbox-row">
+                <input id="settingsWatchEnabled" type="checkbox" />
+                <span>Automatically open voice notes saved into this folder</span>
+              </label>
+              <div class="field">
+                <span class="field-label">Folder location</span>
+                <div class="key-input-row">
+                  <input id="settingsWatchPath" class="input" type="text" readonly />
+                  <button id="settingsPickWatchBtn" class="btn btn-secondary btn-sm" type="button">
+                    Choose…
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Everyday workflow -->
+            <div class="settings-group">
+              <h3>Everyday options</h3>
+              <label class="checkbox-row">
+                <input id="settingsEnableBrief" type="checkbox" />
+                <span>Show a quick summary & key details above the full message</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="settingsAutoCopy" type="checkbox" />
+                <span>Automatically copy finished text to clipboard</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="settingsAutoSaveTxt" type="checkbox" />
+                <span>Automatically save a text file next to each voice note</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="settingsAlwaysOnTop" type="checkbox" />
+                <span>Keep VoiceDrop floating above other windows</span>
+              </label>
+            </div>
+
+            <!-- Advanced (collapsible, out of the way for everyday users) -->
+            <details class="advanced-details">
+              <summary class="advanced-summary">Advanced settings (AssemblyAI models & region)</summary>
+              <div class="advanced-body">
+                <div class="field-grid-2">
+                  <label class="field">
+                    <span class="field-label">Server region</span>
+                    <select id="settingsRegion" class="select">
+                      <option value="us">Global / US</option>
+                      <option value="eu">Europe (EU)</option>
+                    </select>
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Speech model</span>
+                    <select id="settingsSpeechModel" class="select">
+                      <option value="assemblyai-stt-3-7">AssemblyAI STT 3.7 (Best)</option>
+                      <option value="universal-2">Universal-2 (Fast multilingual)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span class="field-label">Summary model (AssemblyAI LLM Gateway)</span>
+                  <div class="key-input-row">
+                    <select id="settingsLlmModel" class="select">
+                      <option value="">Auto (fastest available)</option>
+                    </select>
+                    <button id="refreshModelsBtn" class="btn btn-secondary btn-sm" type="button">
+                      Refresh
+                    </button>
+                  </div>
+                </label>
+              </div>
+            </details>
+
+            <div class="settings-footer">
+              <span id="settingsSavedNotice" class="saved-notice is-hidden">Saved</span>
+              <button id="saveSettingsBtn" class="btn btn-primary" type="submit">Save settings</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <!-- Full-window drag overlay -->
+    <div id="dragOverlay" class="drag-overlay is-hidden" aria-hidden="true">
+      <div class="drag-overlay-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M5 19h14" />
+        </svg>
+        <p>Let go to read this voice note</p>
+      </div>
+    </div>
+
+    <!-- Who's this from? Pop-up Dialog -->
+    <dialog id="senderDialog" class="sender-dialog">
+      <div class="dialog-inner">
+        <div class="dialog-header">
+          <div>
+            <h2>Who sent this voice note?</h2>
+            <p id="dialogFileSummary" class="dialog-file-sub"></p>
+          </div>
+          <button id="closeDialogBtn" class="icon-btn" type="button" aria-label="Cancel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Favorites quick pick -->
+        <div id="dialogFavoritesBlock" class="dialog-block">
+          <div class="dialog-block-label">Favorites — click one to start right away</div>
+          <div id="dialogFavoritesGrid" class="dialog-favorites-grid"></div>
+        </div>
+
+        <!-- Type or search person -->
+        <div class="dialog-block">
+          <label class="field">
+            <span class="dialog-block-label">Or type a name</span>
+            <input
+              id="dialogNameInput"
+              class="input"
+              type="text"
+              placeholder="Type a name (optional)…"
+              autocomplete="off"
+            />
+          </label>
+          <div id="dialogMatchesList" class="dialog-matches is-hidden"></div>
+        </div>
+
+        <!-- Quick inline profile options when typing a brand new name -->
+        <div id="dialogNewPersonBox" class="dialog-new-person is-hidden">
+          <label class="field">
+            <span class="field-label">Short note about <strong id="dialogNewPersonLabel"></strong> (optional)</span>
+            <input
+              id="dialogNewContext"
+              class="input"
+              type="text"
+              placeholder="e.g. My son, or neighbor across the street"
+            />
+          </label>
+          <div class="dialog-new-checks">
+            <label class="checkbox-row">
+              <input id="dialogSavePersonCheck" type="checkbox" checked />
+              <span>Remember this person</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="dialogSaveFavoriteCheck" type="checkbox" checked />
+              <span>Add to favorites</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="dialog-footer">
+          <label class="checkbox-row dialog-brief-toggle">
+            <input id="dialogBriefCheck" type="checkbox" checked />
+            <span>Quick summary</span>
+          </label>
+          <div class="dialog-footer-actions">
+            <button id="dialogSkipBtn" class="btn btn-secondary btn-sm" type="button">
+              Skip & read text
+            </button>
+            <button id="dialogConfirmBtn" class="btn btn-primary btn-sm is-hidden" type="button">
+              Read text
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Quick Guide Help Dialog -->
+    <dialog id="helpDialog" class="sender-dialog">
+      <div class="dialog-inner">
+        <div class="dialog-header">
+          <div>
+            <h2>How to use VoiceDrop</h2>
+            <p class="dialog-file-sub">Two easy ways to read a WhatsApp voice message</p>
+          </div>
+          <button id="closeHelpBtn" class="icon-btn" type="button" aria-label="Close help">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step-card">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <h3>Save from WhatsApp</h3>
+              <p>
+                Click the little arrow on a WhatsApp voice note → click <strong>Save as</strong> →
+                choose the <strong>VoiceDrop</strong> folder inside Downloads. VoiceDrop opens automatically!
+              </p>
+            </div>
+          </div>
+
+          <div class="guide-step-card">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <h3>Or drag & drop</h3>
+              <p>
+                Drag a saved voice note straight into the VoiceDrop window, or click
+                <strong>Choose voice note</strong> to pick it from your files.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="help-tip-box">
+          <strong>Need bigger print?</strong> Click <strong>Aa</strong> at the top of the window anytime to switch between Standard, Large, and Extra Large text.
+        </div>
+
+        <div class="dialog-footer">
+          <button id="helpReplayOnboardingBtn" class="btn btn-ghost btn-sm" type="button">
+            Run welcome setup
+          </button>
+          <div class="dialog-footer-actions">
+            <button id="helpOpenFolderBtn" class="btn btn-secondary btn-sm" type="button">
+              Open folder
+            </button>
+            <button id="helpDoneBtn" class="btn btn-primary btn-sm" type="button">
+              Got it
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
