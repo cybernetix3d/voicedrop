@@ -14,12 +14,23 @@ function getBaseUrls(region) {
 }
 
 let cachedModelsByRegion = {};
+let preferredFallbackModel = null;
 
 async function parseErrorResponse(res) {
   let detail = '';
   try {
     const body = await res.json();
-    detail = body.error || body.message || body.detail || JSON.stringify(body);
+    const base = body.error || body.message || body.detail || '';
+    const metaErrors = Array.isArray(body?.metadata?.errors)
+      ? body.metadata.errors.map((e) => (typeof e === 'string' ? e : JSON.stringify(e))).join('; ')
+      : body?.metadata
+        ? JSON.stringify(body.metadata)
+        : '';
+    if (base && metaErrors) {
+      detail = `${base} (${metaErrors})`;
+    } else {
+      detail = base || metaErrors || JSON.stringify(body);
+    }
   } catch {
     try {
       detail = await res.text();
@@ -341,9 +352,14 @@ async function generateBrief({ text, person, apiKey, region = 'us', llmModel = '
 
   const { llm } = getBaseUrls(region);
   let selectedModel = (llmModel || '').trim();
+  const isAuto = !selectedModel;
   if (!selectedModel) {
-    const models = await fetchLlmModels(region);
-    selectedModel = pickBestFastLlmModel(models);
+    if (preferredFallbackModel) {
+      selectedModel = preferredFallbackModel;
+    } else {
+      const models = await fetchLlmModels(region);
+      selectedModel = pickBestFastLlmModel(models);
+    }
   }
 
   const personLines = [];
@@ -366,17 +382,21 @@ async function generateBrief({ text, person, apiKey, region = 'us', llmModel = '
 
   const userPrompt = `${personLines.join('\n')}\n\nTranscript:\n"""\n${text}\n"""`;
 
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    { role: 'user', content: userPrompt },
-  ];
+  const combinedPrompt = `${systemPrompt}\n\n${userPrompt}`;
 
   const attemptPayloads = [
-    { model: selectedModel, messages, max_tokens: 1000 },
-    { model: selectedModel, messages },
+    {
+      model: selectedModel,
+      messages: [{ role: 'user', content: combinedPrompt }],
+      max_tokens: 1000,
+    },
   ];
-  if (selectedModel !== 'gemini-4-hydrogen') {
-    attemptPayloads.push({ model: 'gemini-4-hydrogen', messages, max_tokens: 1000 });
+  if (selectedModel !== 'qwen3.5-4b-32k-fast') {
+    attemptPayloads.push({
+      model: 'qwen3.5-4b-32k-fast',
+      messages: [{ role: 'user', content: combinedPrompt }],
+      max_tokens: 1000,
+    });
   }
 
   let data = null;
@@ -393,6 +413,9 @@ async function generateBrief({ text, person, apiKey, region = 'us', llmModel = '
 
     if (res.ok) {
       data = await res.json();
+      if (isAuto && body.model !== selectedModel) {
+        preferredFallbackModel = body.model;
+      }
       selectedModel = body.model;
       break;
     }

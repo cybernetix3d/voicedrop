@@ -303,25 +303,35 @@ async function generateBrief(text, person) {
     lines.push('Sender: Unspecified WhatsApp contact');
   }
 
-  const res = await fetch('/api/brief', {
-    method: 'POST',
-    headers: apiHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({
-      model,
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You summarize WhatsApp voice note transcripts for the recipient. Use sender background accurately and never invent facts. Reply ONLY with JSON: {"summary": "1-2 concise sentences", "action_items": ["..."]}',
-        },
-        { role: 'user', content: `${lines.join('\n')}\n\nTranscript:\n"""\n${text}\n"""` },
-      ],
-      max_tokens: 1000,
-    }),
-  });
+  const combined = [
+    'You summarize WhatsApp voice note transcripts for the recipient. Use sender background accurately and never invent facts. Reply ONLY with JSON: {"summary": "1-2 concise sentences", "action_items": ["..."]}',
+    '',
+    `${lines.join('\n')}\n\nTranscript:\n"""\n${text}\n"""`,
+  ].join('\n');
 
-  if (!res.ok) throw new Error('Summary unavailable');
-  const data = await res.json();
+  const modelsToTry = model === 'qwen3.5-4b-32k-fast' ? [model] : [model, 'qwen3.5-4b-32k-fast'];
+  let data = null;
+
+  for (const m of modelsToTry) {
+    const res = await fetch('/api/brief', {
+      method: 'POST',
+      headers: apiHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        model: m,
+        messages: [{ role: 'user', content: combined }],
+        max_tokens: 1000,
+      }),
+    });
+    if (res.ok) {
+      data = await res.json();
+      break;
+    }
+    if (res.status !== 400 && res.status !== 422) {
+      throw new Error('Summary unavailable');
+    }
+  }
+
+  if (!data) throw new Error('Summary unavailable');
   const content = data?.choices?.[0]?.message?.content || '';
   try {
     const match = content.match(/\{[\s\S]*\}/);
