@@ -292,15 +292,15 @@ async function fetchLlmModels(region = 'us', forceRefresh = false) {
 
 function pickBestFastLlmModel(models) {
   if (!Array.isArray(models) || models.length === 0) {
-    return 'gemini-2.5-flash';
+    return 'gemini-4-hydrogen';
   }
   const preferences = [
-    'gemini-3-flash',
-    'gemini-2.5-flash',
+    'gemini-4-hydrogen',
+    'gemini-3.8-flash',
+    'gemini-3.7-flash',
+    'gemini-3.5-flash',
+    'claude-haiku-5-5',
     'claude-haiku-4-5',
-    'claude-3-5-haiku',
-    'gpt-4o-mini',
-    'gpt-4.1-mini',
     'gpt-5-mini',
     'qwen3.5-4b-32k-fast',
   ];
@@ -312,7 +312,7 @@ function pickBestFastLlmModel(models) {
     if (partial) return partial.id;
   }
 
-  const fastMatch = models.find((m) => /flash|mini|haiku|fast/i.test(m.id));
+  const fastMatch = models.find((m) => /hydrogen|flash|mini|haiku|fast/i.test(m.id));
   return fastMatch ? fastMatch.id : models[0].id;
 }
 
@@ -366,29 +366,50 @@ async function generateBrief({ text, person, apiKey, region = 'us', llmModel = '
 
   const userPrompt = `${personLines.join('\n')}\n\nTranscript:\n"""\n${text}\n"""`;
 
-  const res = await fetch(`${llm}/v1/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: apiKey,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: selectedModel,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-      max_tokens: 400,
-      temperature: 0.2,
-    }),
-  });
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: userPrompt },
+  ];
 
-  if (!res.ok) {
-    const detail = await parseErrorResponse(res);
-    throw new Error(`Summary model (${selectedModel}) failed: ${detail}`);
+  const attemptPayloads = [
+    { model: selectedModel, messages, max_tokens: 1000 },
+    { model: selectedModel, messages },
+  ];
+  if (selectedModel !== 'gemini-4-hydrogen') {
+    attemptPayloads.push({ model: 'gemini-4-hydrogen', messages, max_tokens: 1000 });
   }
 
-  const data = await res.json();
+  let data = null;
+  let lastErr = '';
+  for (const body of attemptPayloads) {
+    const res = await fetch(`${llm}/v1/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (res.ok) {
+      data = await res.json();
+      selectedModel = body.model;
+      break;
+    }
+
+    const detail = await parseErrorResponse(res);
+    lastErr = `Summary model (${body.model}) failed: ${detail}`;
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('Your access key did not work. Open Settings to check it.');
+    }
+    if (res.status !== 400 && res.status !== 422) {
+      throw new Error(lastErr);
+    }
+  }
+
+  if (!data) {
+    throw new Error(lastErr || 'Could not generate summary right now.');
+  }
   const content = data?.choices?.[0]?.message?.content || '';
   const parsed = extractJsonObject(content);
 

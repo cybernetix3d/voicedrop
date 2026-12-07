@@ -277,13 +277,13 @@ async function fetchLlmModels() {
 }
 
 function pickBestModel(models) {
-  const prefs = ['gemini-3-flash', 'gemini-2.5-flash', 'claude-haiku-4-5', 'gpt-4o-mini', 'gpt-4.1-mini', 'qwen3.5-4b-32k-fast'];
+  const prefs = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash', 'claude-haiku-5-5', 'gpt-5-mini', 'qwen3.5-4b-32k-fast'];
   for (const p of prefs) {
     const match = models.find((m) => m.id.toLowerCase().includes(p));
     if (match) return match.id;
   }
-  const fast = models.find((m) => /flash|mini|haiku|fast/i.test(m.id));
-  return fast ? fast.id : (models[0]?.id || 'gemini-2.5-flash');
+  const fast = models.find((m) => /hydrogen|flash|mini|haiku|fast/i.test(m.id));
+  return fast ? fast.id : (models[0]?.id || 'gemini-4-hydrogen');
 }
 
 async function generateBrief(text, person) {
@@ -316,8 +316,7 @@ async function generateBrief(text, person) {
         },
         { role: 'user', content: `${lines.join('\n')}\n\nTranscript:\n"""\n${text}\n"""` },
       ],
-      max_tokens: 400,
-      temperature: 0.2,
+      max_tokens: 1000,
     }),
   });
 
